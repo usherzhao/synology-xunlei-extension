@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>群晖迅雷一键推送</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <header class="header">
+    <div class="brand">
+      <img src="icons/icon48.png" alt="logo" class="logo" />
+      <div>
+        <div class="brand-title">群晖迅雷一键推送</div>
+        <div class="brand-sub" id="nas-host-label">http://192.168.1.100:5000</div>
+      </div>
+    </div>
+    <button class="btn-ghost" id="btn-open-xunlei" title="在标签页中打开群晖迅雷">打开迅雷</button>
+  </header>
+
+  <section class="status-bar" id="status-bar">
+    <div class="status-info">
+      <span class="dot" id="status-dot"></span>
+      <span id="status-text">正在检测登录态...</span>
+    </div>
+    <div class="status-actions">
+      <button class="btn-link" id="btn-test-conn">诊断</button>
+      <button class="btn-link" id="btn-refresh-auth">刷新</button>
+    </div>
+  </section>
+  <section class="diag-banner" id="diag-banner" hidden></section>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="send">快捷推送</button>
+    <button class="tab" data-tab="history">推送记录</button>
+    <button class="tab" data-tab="settings">设置</button>
+  </nav>
+
+  <!-- Tab 1: 快捷推送 -->
+  <main class="panel active" id="panel-send">
+    <div class="card">
+      <label class="toggle-row">
+        <div>
+          <div class="toggle-title">左键点击磁力自动拦截</div>
+          <div class="toggle-desc">点击网页 magnet 链接直接发到群晖</div>
+        </div>
+        <input type="checkbox" id="opt-intercept" />
+      </label>
+
+      <label class="toggle-row">
+        <div>
+          <div class="toggle-title">点击时弹窗选择子文件</div>
+          <div class="toggle-desc">关闭为一键直下（按住 Alt+点击 也可弹窗）</div>
+        </div>
+        <input type="checkbox" id="opt-confirm" />
+      </label>
+
+      <div class="toggle-row">
+        <div>
+          <div class="toggle-title">过滤小于指定大小的文件</div>
+          <div class="toggle-desc inline-size-desc">
+            跳过小于
+            <input type="number" id="opt-min-mb" class="inline-mb-input" min="0.1" max="102400" step="any" />
+            MB 的文件（实时生效）
+          </div>
+        </div>
+        <input type="checkbox" id="opt-filter" />
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">手动粘贴磁力链接推送（支持多行）</div>
+      <textarea
+        id="manual-magnet"
+        rows="3"
+        placeholder="粘贴 magnet:?xt=urn:btih:... 链接，每行一条"
+      ></textarea>
+      <div class="action-row">
+        <span class="hint-text" id="send-feedback"></span>
+        <button class="btn-primary" id="btn-manual-send">立即推送</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Tab 2: 推送记录 -->
+  <main class="panel" id="panel-history">
+    <div class="panel-head">
+      <span class="muted">最近推送任务</span>
+      <button class="btn-link danger" id="btn-clear-history">清空记录</button>
+    </div>
+    <div id="history-list" class="history-list"></div>
+  </main>
+
+  <!-- Tab 3: 设置 -->
+  <main class="panel" id="panel-settings">
+    <div class="card form-card">
+      <div class="form-group">
+        <label for="cfg-origin">群晖 DSM 地址</label>
+        <input type="text" id="cfg-origin" placeholder="http://192.168.1.100:5000" />
+      </div>
+      <div class="form-group">
+        <label for="cfg-space">设备 Space（device_id#...）</label>
+        <input type="text" id="cfg-space" placeholder="首次在迅雷网页端建任务后自动捕获" />
+      </div>
+      <div class="form-group">
+        <label for="cfg-folder-id">保存目录 ID（parent_folder_id）</label>
+        <input type="text" id="cfg-folder-id" placeholder="首次在迅雷网页端建任务后自动捕获" />
+      </div>
+      <div class="form-group">
+        <label for="cfg-folder-path">保存目录路径（parent_folder_path）</label>
+        <input type="text" id="cfg-folder-path" placeholder="例如 /volume1/downloads/" />
+      </div>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label for="cfg-min-mb">小文件过滤阈值 (MB)</label>
+          <input type="number" id="cfg-min-mb" min="0.1" max="102400" step="any" />
+        </div>
+        <label class="checkbox-inline">
+          <input type="checkbox" id="cfg-filter" />
+          <span>启用小文件过滤</span>
+        </label>
+      </div>
+      <label class="checkbox-inline" style="padding-bottom:0;">
+        <input type="checkbox" id="cfg-notify" />
+        <span>启用桌面通知</span>
+      </label>
+      <div class="tip-box">
+        提示：在群晖迅雷网页端打开一次即可自动捕获 <code>pan-auth</code> 和 <code>x-syno-token</code>；修改下载目录并建一次任务也会自动同步新路径。
+      </div>
+      <div class="action-row">
+        <span class="hint-text" id="save-feedback"></span>
+        <button class="btn-primary" id="btn-save-config">保存设置</button>
+      </div>
+    </div>
+
+    <details class="debug-box">
+      <summary>接口调试日志（排查问题用）</summary>
+      <div class="debug-actions">
+        <button class="btn-link" id="btn-copy-debug">复制日志</button>
+        <button class="btn-link danger" id="btn-clear-debug">清空</button>
+      </div>
+      <pre id="debug-pre" class="debug-pre">暂无日志</pre>
+    </details>
+  </main>
+
+  <script src="popup.js"></script>
+</body>
+</html>
