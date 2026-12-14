@@ -188,6 +188,64 @@ body {
   border-top: 1px solid #f1f5f9;
 }
 
+.click-mode-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 8px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: opacity 0.16s ease;
+}
+
+.click-mode-box.disabled {
+  opacity: 0.48;
+  pointer-events: none;
+}
+
+.click-mode-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.segmented {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  background: #e2e8f0;
+  padding: 3px;
+  border-radius: 8px;
+}
+
+.seg-btn {
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 4px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.seg-btn:hover {
+  color: #0f172a;
+}
+
+.seg-btn.active {
+  background: #ffffff;
+  color: #0284c7;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+}
+
+.click-mode-box + .toggle-row {
+  padding-top: 9px;
+  border-top: 1px solid #f1f5f9;
+}
+
 .toggle-title {
   font-size: 13px;
   font-weight: 500;

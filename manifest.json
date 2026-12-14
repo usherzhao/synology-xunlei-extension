@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "群晖迅雷一键推送",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "拦截网页磁力链接或通过右键菜单，一键发送至群晖 NAS 迅雷套件下载",
   "permissions": [
     "storage",

@@ -6,6 +6,7 @@
 
   let currentConfig = {
     interceptClicks: true,
+    clickAction: 'direct',
     confirmDialog: false
   };
 
@@ -652,7 +653,13 @@
       e.preventDefault();
       e.stopPropagation();
 
-      if (currentConfig.confirmDialog || e.altKey) {
+      const usePicker =
+        currentConfig.clickAction === 'picker' ||
+        (!currentConfig.clickAction && Boolean(currentConfig.confirmDialog));
+      // Alt+点击 可临时反转当前点击行为（一键上传 <-> 弹窗选文件）
+      const shouldOpenPicker = e.altKey ? !usePicker : usePicker;
+
+      if (shouldOpenPicker) {
         openPickerModal(href.trim());
       } else {
         handleQuickSend(href.trim());

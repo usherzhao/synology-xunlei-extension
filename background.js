@@ -6,6 +6,7 @@ const DEFAULT_CONFIG = {
   parentFolderId: '',
   parentFolderPath: '',
   interceptClicks: true,
+  clickAction: 'direct', // 'direct' | 'picker'
   confirmDialog: false,
   filterSmallFiles: false,
   minFileSizeMB: 10,
@@ -93,12 +94,24 @@ function formatBytes(bytes) {
 
 async function getConfig() {
   const { config } = await chrome.storage.local.get('config');
-  return { ...DEFAULT_CONFIG, ...(config || {}) };
+  const merged = { ...DEFAULT_CONFIG, ...(config || {}) };
+  if (!config || !config.clickAction) {
+    merged.clickAction = merged.confirmDialog ? 'picker' : 'direct';
+  }
+  merged.confirmDialog = merged.clickAction === 'picker';
+  return merged;
 }
 
 async function saveConfig(partial) {
   const current = await getConfig();
   const next = { ...current, ...partial };
+  if (partial.clickAction === 'direct' || partial.clickAction === 'picker') {
+    next.clickAction = partial.clickAction;
+    next.confirmDialog = partial.clickAction === 'picker';
+  } else if (typeof partial.confirmDialog === 'boolean') {
+    next.confirmDialog = partial.confirmDialog;
+    next.clickAction = partial.confirmDialog ? 'picker' : 'direct';
+  }
   next.nasOrigin = normalizeOrigin(next.nasOrigin);
   await chrome.storage.local.set({ config: next });
   // 如果用户改了 nasOrigin，清除旧的 effectiveOrigin 缓存

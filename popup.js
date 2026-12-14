@@ -115,16 +115,41 @@ function parseMinMb(val, fallback = 10) {
   return Math.min(102400, Math.round(n * 100) / 100);
 }
 
+let currentClickAction = 'direct';
+
+function renderClickMode(interceptEnabled, clickAction) {
+  currentClickAction = clickAction === 'picker' ? 'picker' : 'direct';
+  const box = $('click-mode-box');
+  const desc = $('click-mode-desc');
+  if (box) {
+    box.classList.toggle('disabled', !interceptEnabled);
+  }
+  document.querySelectorAll('.seg-btn[data-click-action]').forEach((btn) => {
+    const act = btn.getAttribute('data-click-action');
+    btn.classList.toggle('active', act === currentClickAction);
+  });
+  if (desc) {
+    desc.textContent =
+      currentClickAction === 'picker'
+        ? '点击磁力先弹窗预览并勾选子文件（按住 Alt+点击 可临时一键上传）'
+        : '点击磁力直接推送至群晖（按住 Alt+点击 可临时弹窗选文件）';
+  }
+}
+
 async function loadStatus() {
   const res = await sendMsg({ type: 'GET_STATUS' });
   if (!res.ok) return;
 
   const { config, auth, history, debugLog } = res;
   const minMb = parseMinMb(config.minFileSizeMB, 10);
+  const clickAction =
+    config.clickAction === 'picker' || (!config.clickAction && config.confirmDialog)
+      ? 'picker'
+      : 'direct';
 
   $('nas-host-label').textContent = config.nasOrigin;
   $('opt-intercept').checked = Boolean(config.interceptClicks);
-  $('opt-confirm').checked = Boolean(config.confirmDialog);
+  renderClickMode(Boolean(config.interceptClicks), clickAction);
   $('opt-filter').checked = Boolean(config.filterSmallFiles);
   $('opt-min-mb').value = String(minMb);
 
@@ -209,15 +234,18 @@ $('btn-test-conn').addEventListener('click', async () => {
 });
 
 async function saveQuickOptions() {
+  const interceptEnabled = $('opt-intercept').checked;
   const minMb = parseMinMb($('opt-min-mb').value, 10);
   $('opt-min-mb').value = String(minMb);
   $('cfg-min-mb').value = String(minMb);
   $('cfg-filter').checked = $('opt-filter').checked;
+  renderClickMode(interceptEnabled, currentClickAction);
   await sendMsg({
     type: 'SAVE_CONFIG',
     config: {
-      interceptClicks: $('opt-intercept').checked,
-      confirmDialog: $('opt-confirm').checked,
+      interceptClicks: interceptEnabled,
+      clickAction: currentClickAction,
+      confirmDialog: currentClickAction === 'picker',
       filterSmallFiles: $('opt-filter').checked,
       minFileSizeMB: minMb
     }
@@ -225,7 +253,14 @@ async function saveQuickOptions() {
 }
 
 $('opt-intercept').addEventListener('change', saveQuickOptions);
-$('opt-confirm').addEventListener('change', saveQuickOptions);
+document.querySelectorAll('.seg-btn[data-click-action]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const act = btn.getAttribute('data-click-action');
+    if (act !== 'direct' && act !== 'picker') return;
+    currentClickAction = act;
+    saveQuickOptions();
+  });
+});
 $('opt-filter').addEventListener('change', saveQuickOptions);
 $('opt-min-mb').addEventListener('change', saveQuickOptions);
 $('opt-min-mb').addEventListener('input', () => {
